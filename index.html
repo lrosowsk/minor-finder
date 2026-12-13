@@ -1,0 +1,741 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Minor Finder</title>
+<meta name="claude:search" content="A free planner that shows college students which minors and certificates they have already finished or are close to finishing. Paste a transcript or degree audit, pick or build your school's program requirements, and see each program's progress, remaining courses and what-if scenarios. Works like a degree audit or course planner for any school.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@100..125,400..800&family=IBM+Plex+Mono:wght@400;500&display=swap">
+<style>
+:root{color-scheme:light;
+  --bg:#ffffff;--ink:#111111;--grey:#6a6a6a;--line:#e4e4e4;--soft:#f4f4f4;--red:#e4002b;
+  --done:#0c7a3e;--done-s:#e3f3e9;--ip:#1d5fd0;--ip-s:#e6eefc;--plan:#6d43d6;--plan-s:#efe9fc;--warn:#a35f00;--warn-s:#fdf0dc;
+  --wide:"Archivo",system-ui,sans-serif;--mono:"IBM Plex Mono",ui-monospace,Menlo,monospace}
+*{box-sizing:border-box;min-width:0}
+html{scroll-padding-top:20px}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 var(--wide);overflow-x:clip}
+button,input,textarea,select{font:inherit;color:inherit}
+a{color:var(--ink);text-decoration-color:var(--red);text-underline-offset:3px}
+:focus-visible{outline:2px solid var(--red);outline-offset:2px}
+.wrap{max-width:1240px;margin:0 auto;padding-inline:max(16px,env(safe-area-inset-left,0px)) max(16px,env(safe-area-inset-right,0px))}
+.mono{font-family:var(--mono)}
+.muted{color:var(--grey)}
+h1,h2,h3{margin:0;font-family:var(--wide);font-stretch:112%;font-weight:800;line-height:1.05;text-wrap:balance}
+h1{font-size:clamp(36px,6vw,52px)}
+h2{font-size:20px;font-weight:700}
+h3{font-size:17px;font-weight:700;line-height:1.25}
+p{margin:0}
+
+header{border-top:10px solid var(--ink);padding-block:28px 22px}
+header .row{display:flex;flex-wrap:wrap;gap:12px 40px;align-items:flex-end;justify-content:space-between}
+header p{max-width:62ch;font-size:17px;margin-top:10px}
+.how{display:flex;flex-wrap:wrap;gap:6px 22px;font-size:14px;color:var(--grey)}
+.how b{color:var(--ink);font-weight:700}
+
+.btn{cursor:pointer;min-height:40px;border:1.5px solid var(--ink);background:var(--bg);border-radius:0;padding:7px 14px;font-size:14px;font-weight:600}
+.btn:hover{background:var(--ink);color:#fff}
+.btn.solid{background:var(--ink);color:#fff}
+.btn.solid:hover{background:var(--red);border-color:var(--red)}
+.btn.ghost{border-color:transparent;text-decoration:underline;text-decoration-color:var(--red);text-underline-offset:3px;padding-inline:4px}
+.btn.ghost:hover{background:none;color:var(--red)}
+.btn.sm{min-height:32px;padding:4px 10px;font-size:13px}
+input[type=text],input[type=number],input[type=search],textarea,select{border:1.5px solid #cfcfcf;border-radius:0;background:#fff;padding:8px 10px;font-size:16px}
+textarea{font-family:var(--mono);font-size:13px;line-height:1.45;resize:vertical;width:100%}
+input:focus,textarea:focus,select:focus{outline:2px solid var(--ink);outline-offset:-1px}
+label.chk{display:flex;gap:8px;align-items:flex-start;cursor:pointer;font-size:14px}
+label.chk input{margin-top:4px;accent-color:var(--red);width:16px;height:16px;flex:none}
+.hint{font-size:13px;color:var(--grey)}
+.err{color:var(--red)}
+
+.shell{display:grid;grid-template-columns:360px minmax(0,1fr);gap:28px;align-items:start;padding-block:8px 56px;border-top:2px solid var(--ink)}
+aside{display:flex;flex-direction:column;gap:22px;padding-top:20px}
+.blk h2{display:flex;justify-content:space-between;align-items:baseline;gap:8px;margin-bottom:10px}
+.blk h2 small{font:500 13px var(--wide);color:var(--grey)}
+.stack{display:flex;flex-direction:column;gap:8px}
+.inline{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.inline>input{flex:1}
+.term{margin-top:10px}
+.term .lab{font-size:12px;color:var(--grey);display:flex;justify-content:space-between;margin-bottom:4px}
+.chips{display:flex;flex-wrap:wrap;gap:4px}
+.chip{display:inline-flex;align-items:center;gap:5px;font:12.5px/1 var(--mono);padding:6px 7px;border:1px solid transparent;background:var(--soft);white-space:nowrap}
+button.chip{cursor:pointer}
+.chip.done{background:var(--done-s)} .chip.ip{background:var(--ip-s)} .chip.plan{background:var(--plan-s);border:1px dashed var(--plan)}
+.chip.maj{box-shadow:inset 3px 0 0 var(--warn)}
+.chip.sel{outline:2px solid var(--ink);outline-offset:1px}
+.chip.opt{background:#fff;border:1px dashed #bdbdbd;color:var(--grey)}
+.chip.opt:hover{border-color:var(--plan);color:var(--plan)}
+.chip.blk{background:var(--warn-s);text-decoration:line-through}
+.chip.soft{box-shadow:inset 0 -2px 0 var(--warn)}
+.chip small{font-size:10px;color:var(--grey)}
+.ed{border:1.5px solid var(--ink);padding:10px;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin-top:10px;font-size:14px}
+.ed .full{grid-column:1/-1}
+.legend{display:flex;flex-wrap:wrap;gap:4px 12px;font-size:12px;color:var(--grey);margin-top:10px}
+.legend i{display:inline-block;width:10px;height:10px;margin-right:4px;vertical-align:-1px}
+
+main{padding-top:20px}
+.catbar{display:flex;flex-wrap:wrap;gap:10px 14px;align-items:center;margin-bottom:18px}
+.catbar select{min-width:240px;font-weight:600}
+.catnote{font-size:13px;color:var(--grey);flex-basis:100%}
+.tally{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));border-top:2px solid var(--ink);border-bottom:1px solid var(--line);margin-bottom:18px}
+.tally button{all:unset;cursor:pointer;padding:12px 14px 14px;display:flex;flex-direction:column;gap:2px;border-left:1px solid var(--line)}
+.tally button:first-child{border-left:0;padding-left:0}
+.tally button[aria-pressed=true] .n{color:var(--red)}
+.tally button:focus-visible{outline:2px solid var(--red)}
+.tally .n{font-stretch:112%;font-weight:800;font-size:clamp(34px,5vw,52px);line-height:1;font-variant-numeric:tabular-nums}
+.tally .k{font-size:14px;font-weight:700}
+.tally .l{font-size:12px;color:var(--grey)}
+.filters{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-bottom:12px}
+.seg{display:inline-flex;border:1.5px solid var(--ink)}
+.seg button{all:unset;cursor:pointer;padding:6px 12px;font-size:14px;font-weight:600}
+.seg button[aria-pressed=true]{background:var(--ink);color:#fff}
+.seg button:focus-visible{outline:2px solid var(--red);outline-offset:-3px}
+.prow{display:grid;grid-template-columns:110px minmax(0,1fr) auto;gap:6px;align-items:center}
+.prow .sub{grid-column:2/3}
+#q{flex:1;min-width:150px;max-width:260px}
+.count{font-size:13px;color:var(--grey);margin-left:auto}
+.notice{background:var(--warn-s);padding:10px 14px;font-size:14px;margin-bottom:12px}
+
+.cards{display:flex;flex-direction:column}
+details.card{border-top:1px solid var(--line)}
+details.card:last-child{border-bottom:1px solid var(--line)}
+details.card>summary{list-style:none;cursor:pointer;padding:14px 0;display:grid;grid-template-columns:minmax(0,1fr) auto;gap:6px 16px;align-items:center}
+details.card>summary::-webkit-details-marker{display:none}
+details.card>summary:hover h3{text-decoration:underline;text-decoration-color:var(--red)}
+.meta{display:flex;flex-wrap:wrap;gap:2px 12px;font-size:13px;color:var(--grey);margin-top:3px}
+.right{display:flex;flex-direction:column;align-items:flex-end;gap:2px;text-align:right}
+.st{font-size:13px;font-weight:700;display:inline-flex;align-items:center;gap:6px;white-space:nowrap}
+.st i{width:10px;height:10px;display:inline-block}
+.togo{font:12.5px var(--mono);color:var(--grey);font-variant-numeric:tabular-nums}
+.bar{grid-column:1/-1;display:flex;height:6px;background:var(--soft)}
+.bar i{display:block;height:100%}
+.b-done{background:var(--done)} .b-ip{background:var(--ip)} .b-plan{background:var(--plan)} .b-blk{background:repeating-linear-gradient(135deg,var(--warn) 0 3px,transparent 3px 6px)}
+.alt{grid-column:1/-1;font-size:13px;color:var(--warn)}
+.cbody{padding:0 0 16px}
+.req{display:grid;grid-template-columns:18px minmax(0,1fr) auto;gap:4px 10px;padding:9px 0;border-top:1px dashed var(--line);align-items:start}
+.g{width:14px;height:14px;margin-top:4px;display:grid;place-items:center;font-size:10px;font-weight:800;color:#fff}
+.g-done{background:var(--done)} .g-ip{background:var(--ip)} .g-plan{background:var(--plan)} .g-blocked{background:var(--warn)}
+.g-partial{box-shadow:inset 0 0 0 2px var(--ip)} .g-open,.g-manual{box-shadow:inset 0 0 0 1.5px #9a9a9a}
+.rl{font-size:15px;font-weight:600}
+.rn{font-size:13px;color:var(--grey);max-width:80ch}
+.rh{font:12.5px var(--mono);color:var(--grey);white-space:nowrap}
+.rc{grid-column:2/-1;display:flex;flex-direction:column;gap:6px}
+.ow{display:flex;flex-wrap:wrap;gap:4px;align-items:center}
+.ow>span.muted{font-size:13px;margin-right:2px}
+.checks{display:flex;flex-wrap:wrap;gap:4px 18px;font-size:13px;padding-top:8px;border-top:1px dashed var(--line)}
+.ok{color:var(--done)} .no{color:var(--warn)}
+.notes{margin:8px 0 0;padding-left:18px;font-size:13px;color:var(--grey)}
+.cfoot{display:flex;flex-wrap:wrap;gap:6px 16px;justify-content:space-between;font-size:13px;color:var(--grey);margin-top:10px}
+.more{display:flex;justify-content:center;margin-top:16px}
+.empty{padding:28px 0;color:var(--grey)}
+
+#builder{border-top:10px solid var(--ink);padding-block:28px 64px}
+#builder .cols{display:grid;grid-template-columns:300px minmax(0,1fr);gap:28px;margin-top:16px;align-items:start}
+.plist{display:flex;flex-direction:column;border-top:2px solid var(--ink)}
+.plist button{all:unset;cursor:pointer;padding:10px 0;border-bottom:1px solid var(--line);display:flex;justify-content:space-between;gap:8px;font-size:15px}
+.plist button[aria-current=true]{font-weight:700;color:var(--red)}
+.plist button:focus-visible{outline:2px solid var(--red)}
+.form{display:flex;flex-direction:column;gap:14px}
+.grid2{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px}
+.field{display:flex;flex-direction:column;gap:4px;font-size:13px;font-weight:600}
+.field>span{color:var(--grey);font-weight:500}
+.brow{border:1.5px solid var(--ink);padding:12px;display:grid;grid-template-columns:minmax(0,2fr) minmax(0,1.3fr) 90px auto;gap:8px;align-items:end}
+.brow .full{grid-column:1/-1}
+.brow .two{grid-column:span 2}
+.panel{background:var(--soft);padding:14px}
+
+footer{border-top:2px solid var(--ink);padding-block:18px 40px;font-size:13px;color:var(--grey)}
+footer p{max-width:90ch;margin-bottom:6px}
+
+@media(max-width:960px){.shell,#builder .cols{grid-template-columns:minmax(0,1fr)}.grid2{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:600px){
+  .tally{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .tally button:nth-child(3){border-left:0;padding-left:0}
+  details.card>summary{grid-template-columns:minmax(0,1fr)}
+  .right{align-items:flex-start;text-align:left;flex-direction:row;flex-wrap:wrap;gap:10px}
+  .req{grid-template-columns:18px minmax(0,1fr)} .rh{grid-column:2}
+  .count{margin-left:0;width:100%}
+  .brow{grid-template-columns:minmax(0,1fr)} .brow .two{grid-column:auto}
+}
+@media(prefers-reduced-motion:no-preference){.bar i{transition:width .3s}}
+</style>
+</head>
+<body>
+<header class="wrap">
+  <div class="row">
+    <div>
+      <h1>Minor Finder</h1>
+      <p>Find the minors and certificates you've already finished, or are one or two classes away from. Paste your courses, pick your school's catalog or build one, and see what's left.</p>
+    </div>
+    <div class="how"><span><b>1</b> Add your courses</span><span><b>2</b> Choose a catalog</span><span><b>3</b> See what's close</span></div>
+  </div>
+</header>
+
+<div class="wrap">
+<div class="shell">
+  <aside>
+    <section class="blk" id="coursesBlk">
+      <h2>Your courses <small id="cSummary"></small></h2>
+      <div class="stack">
+        <label for="paste" class="hint">Paste a transcript, degree audit or course list. Any school works: each line with a code like <span class="mono">MATH 221</span> or <span class="mono">ECON-2010</span> becomes a course.</label>
+        <textarea id="paste" rows="5" spellcheck="false" placeholder="Fall 2025&#10;MATH 221  Calculus I        4.0  A&#10;ECON 101  Principles of Micro 3.0  B+&#10;STAT 240  Intro Statistics   3.0  In progress"></textarea>
+        <div class="inline">
+          <button class="btn solid" id="read" type="button">Read courses</button>
+          <button class="btn ghost" id="clearAll" type="button">Start over</button>
+        </div>
+        <p class="hint" id="pasteMsg">Nothing leaves your browser. Your list is saved on this device only.</p>
+      </div>
+      <form class="inline" id="addForm" autocomplete="off" style="margin-top:12px">
+        <input type="text" id="addCode" placeholder="Add a course, e.g. STAT 340" aria-label="Course code to add">
+        <button class="btn" type="submit">Add</button>
+      </form>
+      <div id="record"></div>
+      <div id="editor"></div>
+      <div class="legend"><span><i style="background:var(--done)"></i>Done</span><span><i style="background:var(--ip)"></i>In progress</span><span><i style="background:var(--plan)"></i>What-if</span><span><i style="background:var(--warn)"></i>Counts for major</span></div>
+    </section>
+
+    <section class="blk">
+      <h2>Programs you're in</h2>
+      <div class="stack">
+        <p class="hint">Add each major, including a second major, and any minor or certificate you've already declared. Courses in the subjects you list count toward that program. Click any course above to change one by hand.</p>
+        <div id="progRows" class="stack"></div>
+        <button class="btn sm" type="button" id="addRow">Add a major, minor or certificate</button>
+        <label class="chk"><input type="checkbox" id="rule" checked> <span>Don't let a course count toward both a major and a minor. Most schools require this for minors.</span></label>
+        <label class="chk"><input type="checkbox" id="rule2"> <span>Also keep courses from minors and certificates I've declared out of other minors. Some schools don't allow sharing between minors.</span></label>
+      </div>
+    </section>
+  </aside>
+
+  <main>
+    <div class="catbar">
+      <label for="cat" class="mono" style="font-size:13px">Catalog</label>
+      <select id="cat"></select>
+      <button class="btn sm" id="openBuilder" type="button">Add or edit programs</button>
+      <p class="catnote" id="catNote"></p>
+    </div>
+    <div class="tally" id="tally"></div>
+    <div class="notice" id="notice" hidden></div>
+    <div class="filters">
+      <div class="seg" role="group" aria-label="Program type">
+        <button type="button" data-f="all" aria-pressed="true">All</button>
+        <button type="button" data-f="Minor" aria-pressed="false">Minors</button>
+        <button type="button" data-f="Certificate" aria-pressed="false">Certificates</button>
+      </div>
+      <input type="search" id="q" placeholder="Search programs" aria-label="Search programs">
+      <label class="chk" style="font-size:13px"><input type="checkbox" id="showAll"> Show programs with none of my courses</label>
+      <span class="count" id="count"></span>
+    </div>
+    <div class="cards" id="cards"></div>
+    <div class="more" id="more"></div>
+  </main>
+</div>
+</div>
+
+<section id="builder" class="wrap" hidden>
+  <div class="inline" style="justify-content:space-between">
+    <div><h2 style="font-size:28px">My programs</h2><p class="hint" style="margin-top:4px">Add programs from your own school's catalog. They're saved on this device and listed under "My programs".</p></div>
+    <button class="btn" id="closeBuilder" type="button">Done</button>
+  </div>
+  <div class="cols">
+    <div class="stack">
+      <div class="plist" id="plist"></div>
+      <button class="btn solid" id="newProg" type="button">New program</button>
+      <div class="panel stack" style="margin-top:12px">
+        <b style="font-size:14px">Share or move your programs</b>
+        <p class="hint">Copy them as text to send to classmates, or paste text someone sent you.</p>
+        <div class="inline"><button class="btn sm" id="copyJson" type="button">Copy all</button><button class="btn sm" id="showImport" type="button">Paste to import</button></div>
+        <div id="importBox" hidden class="stack"><textarea id="importText" rows="5" aria-label="Programs to import"></textarea><button class="btn sm" id="doImport" type="button">Import</button></div>
+        <p class="hint" id="shareMsg"></p>
+      </div>
+    </div>
+    <div class="form" id="form"></div>
+  </div>
+</section>
+
+<footer class="wrap">
+  <p><b style="color:var(--ink)">How it counts.</b> A course counts once per program. Completed and in-progress courses count; failing, withdrawn and incomplete grades don't. It handles double majors and programs you've already declared. Where your school limits sharing courses between a major and a minor, the tool keeps those courses out and shows what a substitution would change.</p>
+  <p><b style="color:var(--ink)">Limits.</b> This is a planner, not an official audit. Rules like grade minimums, residency, campus limits and advisor approvals still need a person. Confirm with your advisor before you declare anything.</p>
+  <p>The Arizona State University catalog was read from ASU's public program checksheets (2026–27) and is unofficial. Example University is made up.</p>
+</footer>
+
+<script>
+{
+/* ---------- Built-in example catalog (fictional school) ---------- */
+const EXAMPLE_CAT={name:'Example University',term:'demo catalog',source:'A made-up school to show how the tool works.',titles:{
+ 'MATH 221':'Calculus I','MATH 222':'Calculus II','MATH 340':'Linear Algebra','MATH 341':'Matrix Theory','MATH 421':'Real Analysis','STAT 240':'Intro to Statistics','STAT 301':'Statistical Methods','STAT 340':'Data Modeling','STAT 451':'Machine Learning','CS 200':'Programming I','CS 220':'Data Programming','CS 300':'Data Structures','CS 320':'Data Engineering','CS 532':'Databases','ECON 101':'Microeconomics','ECON 102':'Macroeconomics','ECON 301':'Intermediate Micro','ECON 302':'Intermediate Macro','ECON 340':'Public Economics','PHIL 101':'Intro to Philosophy','PHIL 211':'Logic','PHIL 241':'Ethics','PHIL 341':'Political Philosophy','POLI 104':'American Politics','POLI 320':'Public Policy','POLI 321':'Policy Analysis'},
+ programs:[
+ {id:'ex-math',name:'Mathematics',type:'Minor',where:'Main campus',total:18,upper:{cr:9,level:3},noDouble:1,blocks:[
+   {label:'Calculus I',cr:3,count:1,opts:[['MATH 221']]},{label:'Calculus II',cr:3,count:1,opts:[['MATH 222']]},
+   {label:'Linear algebra',cr:3,count:1,opts:[['MATH 340','MATH 341']]},{label:'Upper-level MATH electives',cr:9,subj:[{s:'MATH',min:3}]}]},
+ {id:'ex-data',name:'Data Science',type:'Certificate',where:'Main campus · Online',total:15,blocks:[
+   {label:'Statistics',cr:3,count:1,opts:[['STAT 240','STAT 301']]},{label:'Data programming',cr:3,count:1,opts:[['CS 220']]},
+   {label:'Choose three',cr:9,count:3,opts:[['STAT 340'],['STAT 451'],['CS 320'],['CS 532'],['MATH 340']]}]},
+ {id:'ex-econ',name:'Economics',type:'Minor',where:'Main campus',total:18,upper:{cr:9,level:3},noDouble:1,incompatible:'BA in economics; BS in economics',blocks:[
+   {label:'ECON 101',cr:3,count:1,opts:[['ECON 101']]},{label:'ECON 102',cr:3,count:1,opts:[['ECON 102']]},{label:'Intermediate theory',cr:3,count:1,opts:[['ECON 301','ECON 302']]},{label:'Upper-level ECON electives',cr:9,subj:[{s:'ECON',min:3}]}]},
+ {id:'ex-phil',name:'Philosophy',type:'Minor',where:'Main campus',total:15,noDouble:1,blocks:[
+   {label:'Introductory course',cr:3,count:1,opts:[['PHIL 101','PHIL 211']]},{label:'PHIL electives',cr:12,subj:[{s:'PHIL',min:1}]}]},
+ {id:'ex-cs',name:'Computer Science',type:'Minor',where:'Main campus',total:18,noDouble:1,blocks:[
+   {label:'Programming I',cr:3,count:1,opts:[['CS 200']]},{label:'Data structures',cr:3,count:1,opts:[['CS 300']]},{label:'Upper-level CS electives',cr:12,subj:[{s:'CS',min:3}]}]},
+ {id:'ex-policy',name:'Public Policy',type:'Certificate',where:'Main campus',total:15,blocks:[
+   {label:'American politics',cr:3,count:1,opts:[['POLI 104']]},{label:'Microeconomics',cr:3,count:1,opts:[['ECON 101']]},
+   {label:'Choose two policy courses',cr:6,count:2,opts:[['POLI 320'],['POLI 321'],['ECON 340'],['PHIL 341']]},
+   {label:'Policy internship or capstone project',cr:3,manual:1,note:'Approved by the program director.'}]}
+ ]};
+const EXAMPLE_TEXT=`Fall 2024
+MATH 221  Calculus I              4.0  A
+ECON 101  Microeconomics          3.0  A
+PHIL 101  Intro to Philosophy     3.0  A-
+ENGL 100  College Writing         3.0  B+
+Spring 2025
+MATH 222  Calculus II             4.0  B+
+ECON 102  Macroeconomics          3.0  A
+CS 200    Programming I           3.0  B
+POLI 104  American Politics       3.0  B
+Fall 2025
+MATH 340  Linear Algebra          3.0  A-
+STAT 240  Intro to Statistics     3.0  A
+CS 220    Data Programming        3.0  A
+ECON 301  Intermediate Micro      3.0  B+
+Spring 2026
+PHIL 241  Ethics                  3.0  A
+CS 320    Data Engineering        3.0  A-
+Fall 2026
+ECON 340  Public Economics        3.0  In progress
+STAT 340  Data Modeling           3.0  In progress
+MATH 421  Real Analysis           3.0  In progress`;
+
+/* ---------- Course codes ---------- */
+const STOP=new Set('TO IN OF AT ON BY OR AND THE FOR FALL SPRING SUMMER WINTER SPR SUM WIN AUTUMN FA SP SU TERM YEAR PAGE GPA ID ROOM UNITS HOURS HRS CR CRS TOTAL CREDIT CREDITS NO PO BOX SEC CRN CLASS GRADE AP IB TA NR IP PM AM PHONE FAX ZIP APT STE SUITE REQ GE GEN'.split(' '));
+const CODE_G=/\b([A-Z]{2,8})[ \-]?(\d{2,4}[A-Z]{0,2}|\d{1,3}[A-Z]{1,2})\b/g;
+function codesIn(line){
+  const out=[];
+  for(const m of line.matchAll(CODE_G)){
+    if(STOP.has(m[1])) continue;
+    out.push({code:`${m[1]} ${m[2]}`,index:m.index,end:m.index+m[0].length});
+  }
+  return out;
+}
+const levelOf=code=>{const n=code.split(' ')[1]||''; const d=n.match(/^\d+/); if(!d) return Number(n[0])||0; const s=d[0]; return s.length>=3?Number(s[0]):0;};
+const subjOf=c=>c.split(' ')[0];
+const isSoft=c=>{const n=(c.split(' ')[1]||''); return /^4(84|92|93|99)$/.test(n)||/^[5-9]\d\d$/.test(n);};
+
+/* ---------- Transcript parsing ---------- */
+const PASS=/^(A[+-]?|B[+-]?|C[+-]?|P|S|Y|CR|AP|IB|CL|T[ABCPR]?|TR|EX)$/;
+const FAIL=/^(D[+-]?|F|E|W|WF|WP|WD|I|U|NC|X|XE|EN|EU|NP)$/;
+const IPRE=/in[ -]?progress|\bIP\b|\bNR\b|registered|enrolled|\bcurrent\b|planned|>>/i;
+function parseAsu(text){
+  const lines=text.split('\n'); const map=new Map(); const res={};
+  let kind=null;
+  const re=/^\s*(FA|SP|SU)(\d{2})\s+(?:[A-Z]\s+)?([A-Z]{3})\s+(\d{3}|\d[A-Z]{2})\s+(\d+(?:\.\d+)?)\s*([A-Z][A-Z+\-]{0,2})?\s*(>>|>#|>[A-Z])?/;
+  for(let i=0;i<lines.length;i++){
+    const L=lines[i];
+    if(/^\s*Requirement:/.test(L)){const s=L.replace(/^\s*Requirement:\s*/,'').split('\t')[0];
+      kind=/\b(Major|Related Area|Concentration|Emphasis)\b/i.test(s)&&!/Verification|HOURS CHECK|in the major|Minor|Certificate|Electives/i.test(s)?'major':null; continue;}
+    const m=L.match(re); if(!m) continue;
+    const code=`${m[3]} ${m[4]}`, g=m[6]||'', ip=g==='NR'||g==='IP'||m[7]==='>>';
+    if(!ip&&!PASS.test(g)) continue;
+    let t=''; const nx=(lines[i+1]||'').trim(); if(nx&&!re.test(lines[i+1])&&!/^(Requirement|IP |Sub-)/.test(nx)&&!/^[A-Za-z .]+:\s/.test(nx)) t=nx;
+    const term={FA:'Fall',SP:'Spring',SU:'Summer'}[m[1]]+' 20'+m[2];
+    const p=map.get(code); if(!p||(p.s==='ip'&&!ip)) map.set(code,{c:code,t:titleCase(t),cr:parseFloat(m[5]),g:ip?'':g,s:ip?'ip':'done',term,ord:Number(m[2])*10+({SP:1,SU:2,FA:3})[m[1]]});
+    if(kind) res[code]=1;
+  }
+  const majors=[...new Set([...text.matchAll(/^\s*(B[A-Z]{1,4})\s+([A-Z][A-Z0-9 &,()'\/.\-]{2,80}?)\s*$/gm)].map(m=>`${m[1]} ${titleCase(m[2])}`))].slice(0,3);
+  return {courses:[...map.values()].filter(c=>c.cr>0),majors,majorCodes:res,skipped:0};
+}
+function parseGeneric(text){
+  const lines=text.split('\n'); const map=new Map(); let term='Courses', ord=0, skipped=0;
+  const termRe=/\b(Fall|Spring|Summer|Winter|Autumn)\s+(?:Semester\s+|Quarter\s+|Term\s+)?(\d{4})\b|\b(\d{4})\s+(Fall|Spring|Summer|Winter|Autumn)\b/i;
+  for(const raw of lines){
+    const L=raw.replace(/ /g,' ');
+    const tm=L.match(termRe); const found=codesIn(L);
+    if(tm&&(!found.length||(found[0].index>tm.index+4))){const s=(tm[1]||tm[4]); term=s[0].toUpperCase()+s.slice(1).toLowerCase()+' '+(tm[2]||tm[3]); ord++;}
+    found.forEach((f,k)=>{
+      const seg=L.slice(f.end,k+1<found.length?found[k+1].index:L.length);
+      const toks=seg.split(/[\s|,;]+/).filter(Boolean);
+      let cr=null,crAt=-1;
+      toks.forEach((t,i)=>{const n=t.replace(/[()]/g,''); if(/^\d{1,2}\.\d{1,2}$/.test(n)&&+n>0&&+n<=12){cr=+n;crAt=i;}});
+      if(cr==null) toks.forEach((t,i)=>{const n=t.replace(/[()]/g,''); if(/^\d$/.test(n)&&+n>0&&+n<=6&&i>0){cr=+n;crAt=i;}});
+      let g='';
+      for(let i=toks.length-1;i>=0;i--){const t=toks[i].toUpperCase(); if(i<=crAt&&crAt>=0) break; if(PASS.test(t)||FAIL.test(t)){ if((t==='I'||t==='A'||t==='E')&&crAt<0&&i<toks.length-1) continue; g=t; break;}}
+      const ip=IPRE.test(seg);
+      if(!ip&&g&&FAIL.test(g)){skipped++;return;}
+      const title=titleCase((crAt>=0?toks.slice(0,crAt):toks.filter(t=>!IPRE.test(t)&&!/^(in|progress)$/i.test(t)&&!(PASS.test(t.toUpperCase())&&t===toks[toks.length-1]))).join(' ').replace(/[^A-Za-z0-9&:,'\- ]/g,'').trim());
+      const c={c:f.code,t:title,cr:cr||3,g:ip?'':g,s:ip?'ip':'done',term,ord};
+      const p=map.get(f.code); if(!p||(p.s==='ip'&&c.s==='done')) map.set(f.code,c);
+    });
+  }
+  return {courses:[...map.values()],majors:[],majorCodes:{},skipped};
+}
+function parseCourses(text){
+  text=String(text||'').replace(/\r/g,'');
+  if(/^\s*Requirement:/m.test(text)&&/^\s*(FA|SP|SU)\d{2}\s/m.test(text)) return parseAsu(text);
+  return parseGeneric(text);
+}
+function titleCase(s){return String(s||'').toLowerCase().replace(/\b([a-z])/g,(m,c)=>c.toUpperCase()).replace(/\b(And|Of|In|The|For|To|With)\b/g,w=>w.toLowerCase()).replace(/\b(Ii|Iii|Iv)\b/g,w=>w.toUpperCase())}
+
+/* ---------- Requirement text parsing (build a program from catalog text) ---------- */
+const NW={one:1,two:2,three:3,four:4,five:5,six:6,seven:7,eight:8,nine:9,ten:10,eleven:11,twelve:12,fifteen:15,sixteen:16,eighteen:18,twenty:20};
+const toN=w=>w==null?null:(/^\d+$/.test(w)?+w:NW[String(w).toLowerCase()]??null);
+const NUMW='(\\d+|'+Object.keys(NW).join('|')+')';
+const CRW='(?:credit hours?|credits?|semester hours|quarter hours|hours|hrs|units|cr|s\\.?h\\.?)';
+function parseReq(text){
+  const lines=String(text||'').replace(/\r/g,'').split('\n').map(s=>s.replace(/ /g,' ').trim()).filter(Boolean);
+  const P={name:'',type:'Minor',total:null,upper:null,noDouble:1,blocks:[]};
+  let pend=null;
+  for(const L of lines){
+    const codes=codesIn(L).map(x=>x.code);
+    const crM=L.match(new RegExp(NUMW+'\\s*(?:-\\s*\\d+\\s*)?'+CRW+'\\b','i'))||L.match(/\((\d)\s*(?:cr|credits?|units?|hrs?)?\)/i);
+    const cr=crM?toN(crM[1]):null;
+    const ch=L.match(new RegExp('\\b(?:choose|select|pick|take|complete)\\s+(?:any\\s+|at least\\s+)?'+NUMW+'\\b(?!\\s*'+CRW+')','i'));
+    const n=ch?toN(ch[1]):null;
+    if(!codes.length){
+      if(!P.name&&/\b(minor|certificate|concentration)\b/i.test(L)&&L.length<90&&!/\b(requires|consists|must)\b/i.test(L)){P.name=L.replace(/\(.*?\)/g,' ').replace(/\b(undergraduate\s+)?(minor|certificate|concentration)\b(\s+(in|of)\b)?/ig,' ').replace(/\s+/g,' ').replace(/^[\s,:\-–]+|[\s,:\-–]+$/g,'')||L; P.type=/certificate/i.test(L)?'Certificate':'Minor'; if(cr) P.total=cr; continue;}
+      const subjM=L.match(/\b([A-Z]{2,5})\s?(\d)(?:xx|XX|\*\*\*?|00\+|000\+|00-level|000-level)/)||L.match(/\b(?:upper[- ](?:division|level)\s+)([A-Z]{2,5})\b/)||(/\belectives?\b/i.test(L)?L.match(/\b([A-Z]{2,5})\b(?=[^.]*\belectives?\b)/):null);
+      const subj=subjM&&!STOP.has(subjM[1])&&!/^(UD|LD|GPA|ASU|BA|BS)$/.test(subjM[1])?subjM[1]:null;
+      if(subj){const lv=subjM[2]?+subjM[2]:(/upper[- ](division|level)|[3-9]00[- ]?level/i.test(L)?3:1);
+        const lv2=(L.match(/\b(\d)00[- ]?level\b/)||[])[1]; pend=null;
+        P.blocks.push({label:L.length<80?L:subj+' electives',cr:cr||(n?n*3:3),subj:[{s:subj,min:lv2?+lv2:lv}]}); continue;}
+      if(cr&&/upper[- ](division|level)|\b[3-9]00[- ]?level|or above|or higher/i.test(L)&&!ch&&P.total!=null){P.upper={cr,level:+((L.match(/\b(\d)00[- ]?level/)||[])[1]||3)};pend=null;continue;}
+      if(cr&&P.total==null&&!ch&&!P.blocks.length){P.total=cr; if(/upper[- ](division|level)/i.test(L)){const u=L.match(new RegExp(NUMW+'\\s*(?:'+CRW+'\\s*)?(?:of which\\s*)?(?:must be|are|at the)?\\s*(?:at the\\s*)?upper[- ](division|level)','i')); if(u&&toN(u[1])&&toN(u[1])!==cr) P.upper={cr:toN(u[1]),level:3};} if(/not (?:be )?(?:count|shared|used).*major|major.*not (?:be )?(?:count|shared|used)/i.test(L)) P.noDouble=1; continue;}
+      if(ch||(cr&&/\b(from|of the following|among|list)\b/i.test(L))){pend={label:L.replace(/:$/,''),cr:cr||(n?n*3:3),opts:[]}; if(n) pend.count=n; P.blocks.push(pend); continue;}
+      if(/\b(internship|capstone|portfolio|project|language|proficiency|approval|gpa|study abroad)\b/i.test(L)&&cr){pend=null;P.blocks.push({label:L,cr,manual:1});continue;}
+      continue;
+    }
+    if(pend&&!ch&&!/\b(and)\b/i.test(L.replace(/\(.*?\)/g,''))){ if(/\bor\b|\//.test(L)&&codes.length>1) pend.opts.push(codes); else codes.forEach(c=>pend.opts.push([c])); continue;}
+    pend=null;
+    if(ch){const b={label:L.length<70?L:`Choose ${n}`,cr:cr||n*3,count:n,opts:codes.map(c=>[c])}; P.blocks.push(b); if(codes.length<=n) pend=b; continue;}
+    if(codes.length>1&&/\bor\b|\//i.test(L)&&!/\band\b/i.test(L)){P.blocks.push({label:codes.join(' or '),cr:cr||3,count:1,opts:[codes]});continue;}
+    codes.forEach(c=>P.blocks.push({label:c,cr:codes.length===1&&cr?cr:3,count:1,opts:[[c]]}));
+  }
+  P.blocks=P.blocks.filter(b=>b.manual||b.subj||(b.opts&&b.opts.length));
+  if(P.total==null) P.total=P.blocks.reduce((s,b)=>s+b.cr,0);
+  return P;
+}
+
+/* ---------- Matching engine ---------- */
+const RANK={done:0,ip:1,plan:2};
+function eligible(code,b){
+  if(b.opts&&b.opts.some(s=>s.includes(code))) return true;
+  if(b.subj&&b.subj.some(e=>e.s===subjOf(code)&&levelOf(code)>=e.min)) return true;
+  return false;
+}
+function majorConflict(p,major){
+  if(Array.isArray(major)) return major.some(m=>majorConflict(p,m));
+  if(!p.incompatible||!major) return false;
+  const mm=major.trim().match(/^(B[A-Z]{1,4}|BA|BS|BFA|BSE|BBA)\.?\s+(?:in\s+)?(.+)$/i); if(!mm) return false;
+  const deg=mm[1].toUpperCase().replace('.',''), name=mm[2].toLowerCase().trim();
+  return p.incompatible.split(/;/).some(cl=>{const l=cl.toLowerCase(); const i=l.indexOf(' in '+name); if(i<0) return false;
+    const after=l.slice(i+4+name.length).trim(); if(after&&!/^\(/.test(after)) return false;
+    return new RegExp('\\b'+deg+'\\b','i').test(cl.slice(0,i+1));});
+}
+function evaluate(p,ctx){
+  const {pool,isMajor,rule,manual}=ctx; const B=p.blocks||[];
+  const used=new Set(), res=B.map(()=>null);
+  const rank=b=>b.manual?3:(b.count===1&&b.opts&&b.opts.length===1)?0:b.opts?1:2;
+  const order=B.map((b,i)=>i).sort((a,c)=>rank(B[a])-rank(B[c])||((B[a].opts||[]).length-(B[c].opts||[]).length)||a-c);
+  const pending=new Set(order);
+  for(const i of order){
+    pending.delete(i); const b=B[i];
+    if(b.manual){const ok=!!manual[p.id+':'+i]; res[i]={b,i,asg:[],blocked:[],rem:ok?0:b.cr,con:{done:ok?b.cr:0,ip:0,plan:0},st:ok?'done':'manual',manual:1}; continue;}
+    const cands=pool.filter(c=>!used.has(c.c)&&eligible(c.c,b));
+    const nd=rule&&p.noDouble;
+    const blocked=cands.filter(c=>nd&&isMajor(c.c)), usable=cands.filter(c=>!(nd&&isMajor(c.c)));
+    const flex=c=>[...pending].filter(j=>!B[j].manual&&eligible(c.c,B[j])).length;
+    usable.sort((a,c)=>(RANK[a.s]-RANK[c.s])||(isSoft(a.c)-isSoft(c.c))||(flex(a)-flex(c))||(c.cr-a.cr));
+    const asg=[], setUsed=new Set(); let got=0;
+    for(const c of usable){
+      if(b.count?asg.length>=b.count:got>=b.cr-1e-9) break;
+      let si=-1; if(b.opts){si=b.opts.findIndex((s,k)=>!setUsed.has(k)&&s.includes(c.c)); if(si<0&&!(b.subj&&eligible(c.c,{subj:b.subj}))) continue;}
+      if(si>=0) setUsed.add(si);
+      const take=b.count?b.cr/b.count:Math.min(c.cr,b.cr-got);
+      asg.push({...c,take}); used.add(c.c); got+=take;
+    }
+    const con={done:0,ip:0,plan:0}; asg.forEach(a=>con[a.s]+=a.take);
+    const rem=Math.max(0,Math.round((b.cr-got)*10)/10);
+    let st; if(rem===0) st=asg.every(a=>a.s==='done')?'done':asg.some(a=>a.s==='ip')?'ip':'plan';
+    else st=blocked.length?'blocked':got>0?'partial':'open';
+    res[i]={b,i,asg,blocked,rem,con,st};
+  }
+  const req=B.reduce((s,b)=>s+b.cr,0)||1;
+  const sum=k=>res.reduce((s,x)=>s+x.con[k],0);
+  const done=sum('done'),ip=sum('ip'),plan=sum('plan'),rem=res.reduce((s,x)=>s+x.rem,0);
+  const blk=res.filter(x=>x.st==='blocked').reduce((s,x)=>s+x.rem,0);
+  const asgAll=res.flatMap(x=>x.asg);
+  const matched=asgAll.filter(a=>a.s!=='plan').reduce((s,a)=>s+a.take,0)+(res.some(x=>x.blocked.length)?0.01:0);
+  const checks=[];
+  if(p.upper&&p.upper.cr){const u=asgAll.filter(a=>levelOf(a.c)>=p.upper.level).reduce((s,a)=>s+a.take,0);
+    checks.push({label:`Upper level: ${Math.round(u)} of ${p.upper.cr} credits`,ok:u>=p.upper.cr,short:Math.max(0,p.upper.cr-u)});}
+  const toGo=Math.ceil(rem+(rem===0?checks.reduce((s,c)=>s+(c.ok?0:c.short),0):0));
+  const status=toGo===0?(ip||plan?'ontrack':'complete'):toGo<=6?'close':toGo<=12?'reach':'far';
+  return {p,res,req,done,ip,plan,toGo,blk,checks,status,matched,soft:asgAll.filter(a=>isSoft(a.c)),
+    blockedCodes:[...new Set(res.flatMap(x=>x.st==='blocked'?x.blocked.map(b=>b.c):[]))]};
+}
+/* ENGINE END */
+
+/* ---------- State ---------- */
+const KEY='minor-finder-public-v1';
+const S={courses:[],progs:[],majorMarks:{},planned:[],manual:{},rule:true,rule2:false,cat:'example',mine:[],example:true,
+  filter:'all',status:null,q:'',showAll:false,limit:30,sel:null,editId:null,builder:false};
+try{const v=JSON.parse(localStorage.getItem(KEY)||'null'); if(v){ if(!v.progs&&(v.major||v.majorSubj)) v.progs=[{type:'Major',name:v.major||'',subj:v.majorSubj||''}]; delete v.major; delete v.majorSubj; Object.assign(S,v);} }catch(e){}
+function save(){try{const {courses,progs,majorMarks,planned,manual,rule,rule2,cat,mine,example}=S;
+  localStorage.setItem(KEY,JSON.stringify({courses,progs,majorMarks,planned,manual,rule,rule2,cat,mine,example}));}catch(e){}}
+const CATS={example:EXAMPLE_CAT,asu:null};
+const $=id=>document.getElementById(id);
+const esc=s=>String(s??'').replace(/[&<>"']/g,m=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[m]));
+const cat=()=>S.cat==='mine'?{name:'My programs',term:'',source:'Programs you added on this device.',titles:{},programs:[]}:CATS[S.cat];
+const T=c=>(cat()&&cat().titles&&cat().titles[c])||(EXAMPLE_CAT.titles[c])||'';
+const subjs=type=>new Set(S.progs.filter(p=>type==='Major'?p.type==='Major':p.type!=='Major').flatMap(p=>String(p.subj||'').toUpperCase().split(/[\s,;]+/)).filter(Boolean));
+const usage=c=>{const m=S.majorMarks[c]; if(m===1) return 'major'; if(m===0) return null; return subjs('Major').has(subjOf(c))?'major':subjs('other').has(subjOf(c))?'other':null;};
+const isMajor=c=>usage(c)==='major';
+const isHeld=c=>{const u=usage(c); return (S.rule&&u==='major')||(S.rule2&&u==='other');};
+const majorNames=()=>S.progs.filter(p=>p.type==='Major'&&p.name.trim()).map(p=>p.name.trim());
+const normName=s=>String(s||'').toLowerCase().replace(/\b(minor|certificate|undergraduate|in|of|the|ba|bs)\b/g,' ').replace(/[^a-z]+/g,' ').trim();
+const declared=p=>S.progs.some(r=>r.type!=='Major'&&r.name.trim()&&r.type===p.type&&normName(r.name)===normName(p.name));
+function renderProgs(){
+  if(!S.progs.length) S.progs=[{type:'Major',name:'',subj:''}];
+  $('progRows').innerHTML=S.progs.map((p,i)=>`<div class="prow">
+    <select data-pi="${i}" data-pk="type" aria-label="Program type">${['Major','Minor','Certificate'].map(t=>`<option ${p.type===t?'selected':''}>${t}</option>`).join('')}</select>
+    <input type="text" data-pi="${i}" data-pk="name" value="${esc(p.name)}" placeholder="${p.type==='Major'?'e.g. BA Economics':'e.g. Statistics'}" aria-label="Program name">
+    <button class="btn sm ghost" type="button" data-rmrow="${i}" aria-label="Remove this program">Remove</button>
+    <input class="sub" type="text" data-pi="${i}" data-pk="subj" value="${esc(p.subj)}" placeholder="Subjects, e.g. ECON" aria-label="Subject codes for this program"></div>`).join('');
+  $('rule').checked=S.rule; $('rule2').checked=S.rule2;
+}
+const pool=()=>[...S.courses,...S.planned.map(c=>({c,t:T(c),cr:3,g:'',s:'plan',term:'What-if'}))];
+const programs=()=>{const base=S.cat==='mine'?[]:((cat()&&cat().programs)||[]); return [...S.mine,...base];};
+
+const STATUS={complete:['Complete','var(--done)'],ontrack:['Done after current classes','var(--ip)'],close:['Close','var(--red)'],reach:['Within reach','var(--ink)'],far:['Long way off','#b5b5b5'],out:['Not open to your major','#b5b5b5']};
+const ORDER=['complete','ontrack','close','reach','far','out'];
+
+/* ---------- Render: courses ---------- */
+function chip(a,extra=''){
+  const tip=[a.c,a.t||T(a.c),a.g&&('Grade '+a.g),a.s==='ip'&&'In progress',a.s==='plan'&&'What-if',isSoft(a.c)&&'May need approval to count'].filter(Boolean).join(' · ');
+  return `<span class="chip ${a.s} ${usage(a.c)?'maj':''} ${extra}" title="${esc(tip)}">${esc(a.c)}${a.s==='ip'?' <small>IP</small>':''}</span>`;
+}
+function renderCourses(){
+  const done=S.courses.filter(c=>c.s==='done'), ip=S.courses.filter(c=>c.s==='ip');
+  $('cSummary').textContent=S.courses.length?`${S.courses.length} courses · ${done.reduce((s,c)=>s+c.cr,0)} credits done${ip.length?` · ${ip.length} in progress`:''}${S.example?' · example':''}`:'';
+  const by=new Map(); S.courses.forEach(c=>{if(!by.has(c.term)) by.set(c.term,{ord:c.ord??0,list:[]}); by.get(c.term).list.push(c);});
+  const groups=[...by.entries()].sort((a,b)=>a[1].ord-b[1].ord);
+  let html=groups.map(([t,g])=>`<div class="term"><div class="lab"><span>${esc(t)}</span><span>${g.list.reduce((s,c)=>s+c.cr,0)} cr</span></div><div class="chips">${g.list.map(c=>`<button type="button" class="chip ${c.s} ${usage(c.c)?'maj':''} ${S.sel===c.c?'sel':''}" data-sel="${esc(c.c)}" title="${esc(c.c+(c.t?' · '+c.t:'')+' · click to edit')}">${esc(c.c)}</button>`).join('')}</div></div>`).join('');
+  if(S.planned.length) html+=`<div class="term"><div class="lab"><span>What-if</span><span>not taken yet</span></div><div class="chips">${S.planned.map(c=>`<button type="button" class="chip plan" data-rm="${esc(c)}" title="Remove ${esc(c)}">${esc(c)} <small>×</small></button>`).join('')}</div></div>`;
+  if(!S.courses.length&&!S.planned.length) html='<p class="hint" style="margin-top:10px">No courses yet. Paste a transcript above or add them one at a time.</p>';
+  $('record').innerHTML=html;
+  const c=S.courses.find(x=>x.c===S.sel);
+  $('editor').innerHTML=c?`<div class="ed"><b class="full">${esc(c.c)} <span class="muted" style="font-weight:400">${esc(c.t||T(c.c))}</span></b>
+    <label class="field">Status<select id="edS"><option value="done" ${c.s==='done'?'selected':''}>Completed</option><option value="ip" ${c.s==='ip'?'selected':''}>In progress</option></select></label>
+    <label class="field">Credits<input type="number" id="edC" min="0.5" max="12" step="0.5" value="${c.cr}"></label>
+    <label class="chk full"><input type="checkbox" id="edM" ${isMajor(c.c)?'checked':''}> Counts toward a major</label>
+    <div class="inline full"><button class="btn sm" type="button" id="edRm">Remove course</button><button class="btn sm ghost" type="button" id="edX">Close</button></div></div>`:'';
+}
+
+/* ---------- Render: results ---------- */
+function reqRow(p,x){
+  const {b,asg,blocked,rem,st,i}=x;
+  const gl={done:'✓',ip:'✓',plan:'✓',blocked:'!'}[st]||'';
+  if(x.manual) return `<div class="req"><span class="g g-${st}">${gl}</span><div><div class="rl">${esc(b.label)}</div>${b.note?`<div class="rn">${esc(b.note)}</div>`:''}<label class="chk" style="margin-top:6px;font-size:13px;color:var(--grey)"><input type="checkbox" data-man="${esc(p.id)}:${i}" ${st==='done'?'checked':''}> Checked by a person. Tick it if you've met this.</label></div><span class="rh">${b.cr-rem}/${b.cr} cr</span></div>`;
+  const have=new Set(pool().map(c=>c.c)); let opts='';
+  if(rem>0){
+    const o=(b.opts||[]).filter(s=>!asg.some(a=>s.includes(a.c))).flat().filter(c=>!have.has(c)); const sh=o.slice(0,12);
+    const sub=b.subj?`any ${[...new Set(b.subj.map(e=>e.s))].join(' / ')} course${b.subj.every(e=>e.min>=2)?` at the ${b.subj[0].min}00 level or above`:''}`:'';
+    opts=`<div class="ow"><span class="muted">${asg.length?`Still need ${rem} cr:`:'Options:'}</span>${sh.map(c=>`<button type="button" class="chip opt" data-add="${esc(c)}" title="${esc(c+(T(c)?' · '+T(c):'')+' · add as a what-if')}">${esc(c)}</button>`).join('')}${o.length>sh.length?`<span class="muted">+${o.length-sh.length} more</span>`:''}${sub?`<span class="muted">${sh.length?'or ':''}${esc(sub)}</span>`:''}</div>`;
+  }
+  const bl=blocked.length&&rem>0?`<div class="ow"><span class="muted">Already used by a program you're in:</span>${blocked.map(c=>`<span class="chip blk">${esc(c.c)}</span>`).join('')}</div>`:'';
+  return `<div class="req"><span class="g g-${st}">${gl}</span><div><div class="rl">${esc(b.label)}</div>${b.note?`<div class="rn">${esc(b.note)}</div>`:''}</div><span class="rh">${Math.round((b.cr-rem)*10)/10}/${b.cr} cr</span>
+    <div class="rc">${asg.length?`<div class="chips">${asg.map(a=>chip(a,isSoft(a.c)?'soft':'')).join('')}</div>`:''}${bl}${opts}</div></div>`;
+}
+function head(p,status,right){
+  const [l,c]=STATUS[status];
+  return `<div><h3>${esc(p.name)}</h3><div class="meta"><span>${esc(p.type||'Program')}</span>${p.where?`<span>${esc(p.where)}</span>`:''}<span>${esc(p.total??'?')} credits</span>${p.mine?'<span>Added by you</span>':''}${declared(p)?'<span style="color:var(--red);font-weight:600">You\'ve declared this</span>':''}</div></div>
+   <div class="right"><span class="st"><i style="background:${c}"></i>${l}</span>${right}</div>`;
+}
+function card(x){
+  const {r,alt,out}=x, p=r.p;
+  const link=p.url?`<a href="${esc(p.url)}" target="_blank" rel="noopener">Official requirements ↗</a>`:(p.mine?`<button class="btn sm ghost" type="button" data-edit="${esc(p.id)}">Edit program</button>`:'<span></span>');
+  if(out) return `<details class="card"><summary>${head(p,'out','')}</summary><div class="cbody"><p class="muted">Not open to: ${esc(p.incompatible)}</p><div class="cfoot"><span></span>${link}</div></div></details>`;
+  const pct=v=>(100*v/r.req).toFixed(2)+'%';
+  const togo=r.toGo===0?(r.ip+r.plan?'after current classes':'all requirements met'):`${r.toGo} credits to go`;
+  const altL=alt&&alt.status!==r.status?`<p class="alt">${esc(r.blockedCodes.join(', '))} already ${r.blockedCodes.length>1?'count':'counts'} toward a program you're in. With an approved substitution: ${STATUS[alt.status][0].toLowerCase()}${alt.toGo?`, ${alt.toGo} credits to go`:''}.</p>`:'';
+  const notes=[...(p.notes||[]),p.incompatible&&('Not open to: '+p.incompatible),r.soft.length&&`${r.soft.map(a=>a.c).join(', ')} may need approval to count (internship, honors, independent study or graduate course).`].filter(Boolean);
+  return `<details class="card" ${['complete','ontrack','close'].includes(r.status)?'open':''}>
+   <summary>${head(p,r.status,`<span class="togo">${togo}</span>`)}
+    <div class="bar" role="img" aria-label="${r.done} done, ${r.ip} in progress, ${r.plan} what-if, of ${r.req} credits"><i class="b-done" style="width:${pct(r.done)}"></i><i class="b-ip" style="width:${pct(r.ip)}"></i><i class="b-plan" style="width:${pct(r.plan)}"></i><i class="b-blk" style="width:${pct(r.blk)}"></i></div>${altL}</summary>
+   <div class="cbody">${r.res.map(y=>reqRow(p,y)).join('')}
+    ${r.checks.length?`<div class="checks">${r.checks.map(c=>`<span class="${c.ok?'ok':'no'}">${c.ok?'✓':'○'} ${esc(c.label)}</span>`).join('')}</div>`:''}
+    ${notes.length?`<ul class="notes">${notes.map(n=>`<li>${esc(n)}</li>`).join('')}</ul>`:''}
+    <div class="cfoot"><span>${p.noDouble?'Courses can\'t also count toward your major.':'Courses may also count toward your major.'}</span>${link}</div></div></details>`;
+}
+function renderCatalog(){
+  const opts=[['example','Example University (demo)'],['asu','Arizona State University · 2026–27'],['mine',`Only my programs (${S.mine.length})`]];
+  $('cat').innerHTML=opts.map(([v,l])=>`<option value="${v}" ${S.cat===v?'selected':''}>${esc(l)}</option>`).join('');
+  const c=cat();
+  $('catNote').textContent=!c?'Loading catalog…':`${c.source}${S.mine.length&&S.cat!=='mine'?` Plus ${S.mine.length} program${S.mine.length>1?'s':''} you added.`:''} Not your school? Add its programs with the button above.`;
+}
+function renderResults(){
+  renderCatalog();
+  if(!cat()){ $('cards').innerHTML='<p class="empty">Loading catalog…</p>'; return; }
+  const ctx={pool:pool(),isMajor:isHeld,rule:S.rule||S.rule2,manual:S.manual};
+  const all=programs().map(p=>{const out=majorConflict(p,majorNames()); const r=evaluate(p,ctx);
+    const alt=!out&&(S.rule||S.rule2)&&p.noDouble&&r.blockedCodes.length?evaluate(p,{...ctx,rule:false}):null; return {r,alt,out,status:out?'out':r.status};});
+  const cnt={}; ORDER.forEach(k=>cnt[k]=0); all.forEach(x=>cnt[x.status]++);
+  $('tally').innerHTML=[['complete','Complete','every requirement met'],['ontrack','After this term','done once current classes pass'],['close','Close','6 credits or less to go'],['reach','Within reach','7 to 12 credits to go']]
+    .map(([k,l,d])=>`<button type="button" data-st="${k}" aria-pressed="${S.status===k}"><span class="n">${cnt[k]}</span><span class="k">${l}</span><span class="l">${d}</span></button>`).join('');
+  const q=S.q.trim().toLowerCase();
+  const vis=all.filter(x=>(S.filter==='all'||x.r.p.type===S.filter)&&(!S.status||x.status===S.status)&&(!q||x.r.p.name.toLowerCase().includes(q))&&(S.showAll||q||S.status||x.r.matched>0||x.r.plan>0||x.r.p.mine))
+    .sort((a,b)=>ORDER.indexOf(a.status)-ORDER.indexOf(b.status)||a.r.toGo-b.r.toGo||b.r.matched-a.r.matched||a.r.p.name.localeCompare(b.r.p.name));
+  const sh=vis.slice(0,S.limit);
+  $('cards').innerHTML=sh.map(card).join('')||`<p class="empty">${S.courses.length?'No programs match. Try showing programs with none of your courses.':'Add your courses to see results.'}</p>`;
+  $('more').innerHTML=vis.length>sh.length?`<button class="btn" type="button" id="moreBtn">Show more (${vis.length-sh.length} left)</button>`:'';
+  $('count').textContent=`${vis.length} of ${all.length} programs`;
+  document.querySelectorAll('.seg button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.f===S.filter));
+  const bn=all.filter(x=>x.alt&&x.alt.status!==x.r.status).length;
+  const nt=$('notice');
+  if(!S.rule){nt.hidden=false;nt.innerHTML='<b>Showing substitutions as approved.</b> Minors are counting courses your majors also use.';}
+  else if(bn){nt.hidden=false;nt.innerHTML=`<b>${bn} program${bn>1?'s are':' is'} held back only by courses that already count toward a program you're in.</b> An advisor can often approve a substitute course.`;}
+  else nt.hidden=true;
+}
+function render(){renderCourses();renderResults();if(S.builder)renderBuilder();save();}
+
+/* ---------- Builder ---------- */
+const blankProg=()=>({id:'my-'+Date.now().toString(36),mine:1,name:'',type:'Minor',where:'',total:18,upper:null,noDouble:1,blocks:[],notes:[]});
+let draft=null;
+const kindOf=b=>b.manual?'manual':b.subj&&!(b.opts&&b.opts.length)?'subj':b.count===1&&b.opts&&b.opts.length===1?'one':b.count?'count':'credits';
+const optsText=b=>(b.opts||[]).map(s=>s.join(' / ')).join(', ');
+function renderBuilder(){
+  $('builder').hidden=false;
+  $('plist').innerHTML=S.mine.map(p=>`<button type="button" data-pick="${esc(p.id)}" aria-current="${draft&&draft.id===p.id}"><span>${esc(p.name||'Untitled')}</span><span class="muted" style="font-size:13px">${esc(p.type)}</span></button>`).join('')||'<p class="hint" style="padding:10px 0">You haven\'t added any programs yet.</p>';
+  if(!draft){$('form').innerHTML='<div class="panel"><p>Pick a program on the left, or start a new one. The quickest way: copy a minor\'s requirements from your school\'s catalog and paste them in. The tool turns them into requirements you can check and fix.</p></div>';return;}
+  const d=draft;
+  $('form').innerHTML=`
+   <div class="panel stack"><b style="font-size:14px">Paste requirements from your catalog</b>
+     <textarea id="reqText" rows="7" placeholder="Statistics Minor&#10;The minor requires 18 credits, 12 of which must be upper division.&#10;STAT 240 or STAT 301&#10;MATH 222&#10;Choose two of the following:&#10;STAT 340, STAT 451, STAT 456&#10;6 credits of upper-division STAT electives"></textarea>
+     <div class="inline"><button class="btn sm solid" type="button" id="parseReq">Fill in from text</button><span class="hint" id="reqMsg">This replaces the requirements below.</span></div></div>
+   <div class="grid2">
+     <label class="field" style="grid-column:span 2">Program name<input type="text" id="fName" value="${esc(d.name)}" placeholder="Statistics"></label>
+     <label class="field">Type<select id="fType">${['Minor','Certificate','Concentration','Other'].map(t=>`<option ${d.type===t?'selected':''}>${t}</option>`).join('')}</select></label>
+     <label class="field">Total credits<input type="number" id="fTotal" min="0" value="${esc(d.total??'')}"></label>
+     <label class="field">Upper-level credits<input type="number" id="fUp" min="0" value="${esc(d.upper?d.upper.cr:'')}" placeholder="optional"></label>
+     <label class="field">Upper level starts at<select id="fLvl">${[1,2,3,4].map(n=>`<option value="${n}" ${(d.upper?d.upper.level:3)===n?'selected':''}>${n}00 / ${n}000</option>`).join('')}</select></label>
+     <label class="field" style="grid-column:span 2">School or campus<input type="text" id="fWhere" value="${esc(d.where||'')}" placeholder="optional"></label>
+     <label class="chk" style="grid-column:1/-1"><input type="checkbox" id="fND" ${d.noDouble?'checked':''}> Courses can't also count toward the student's major</label>
+   </div>
+   <div class="stack" id="blocks">${d.blocks.map((b,i)=>blockRow(b,i)).join('')}</div>
+   <div class="inline"><button class="btn sm" type="button" id="addBlock">Add requirement</button></div>
+   <div class="inline" style="border-top:2px solid var(--ink);padding-top:14px">
+     <button class="btn solid" type="button" id="saveProg">Save program</button>
+     ${S.mine.some(p=>p.id===d.id)?'<button class="btn" type="button" id="delProg">Delete</button>':''}
+     <span class="hint" id="saveMsg"></span></div>`;
+}
+function blockRow(b,i){
+  const k=kindOf(b);
+  return `<div class="brow" data-bi="${i}">
+    <label class="field">Requirement<input type="text" data-k="label" value="${esc(b.label||'')}" placeholder="e.g. Calculus II"></label>
+    <label class="field">Rule<select data-k="kind">${[['one','Take one of'],['count','Take N courses from'],['credits','Take N credits from'],['subj','Credits in a subject'],['manual','Checked by a person']].map(([v,l])=>`<option value="${v}" ${k===v?'selected':''}>${l}</option>`).join('')}</select></label>
+    <label class="field">${k==='count'?'Courses':'Credits'}<input type="number" min="0" step="0.5" data-k="num" value="${k==='count'?b.count:b.cr}"></label>
+    <button class="btn sm" type="button" data-delb="${i}" aria-label="Remove requirement">Remove</button>
+    ${k==='subj'||k==='manual'?'':`<label class="field full">Courses <span>Separate with commas. Use a slash for "either": MATH 340 / MATH 341</span><input type="text" data-k="opts" value="${esc(optsText(b))}"></label>`}
+    ${k==='subj'||k==='credits'?`<label class="field two">Subjects <span>${k==='credits'?'optional: any course in these subjects also counts':'e.g. STAT, MATH'}</span><input type="text" data-k="subj" value="${esc((b.subj||[]).map(e=>e.s).join(', '))}"></label>
+      <label class="field two">Lowest level<select data-k="min">${[0,1,2,3,4].map(n=>`<option value="${n}" ${((b.subj&&b.subj[0]&&b.subj[0].min)||(k==='subj'?3:0))===n?'selected':''}>${n?n+'00 level and up':'Any level'}</option>`).join('')}</select></label>`:''}
+    ${k==='count'?`<p class="hint full">Counts as ${b.cr} credits in total.</p>`:''}
+  </div>`;
+}
+function readForm(){
+  if(!draft) return;
+  const g=id=>$(id);
+  draft.name=g('fName').value.trim(); draft.type=g('fType').value; draft.total=+g('fTotal').value||null; draft.where=g('fWhere').value.trim();
+  const up=+g('fUp').value; draft.upper=up?{cr:up,level:+g('fLvl').value}:null; draft.noDouble=g('fND').checked?1:0;
+  draft.blocks=[...document.querySelectorAll('.brow')].map(row=>{
+    const v=k=>{const el=row.querySelector(`[data-k="${k}"]`); return el?el.value:'';};
+    const kind=v('kind'), num=+v('num')||0, b={label:v('label').trim()};
+    const opts=v('opts').split(/[,;\n]+/).map(s=>s.split('/').map(x=>{const c=codesIn(x.toUpperCase().trim());return c[0]?c[0].code:null;}).filter(Boolean)).filter(s=>s.length);
+    const subj=v('subj').toUpperCase().split(/[\s,;]+/).filter(Boolean).map(s=>({s,min:+v('min')||0}));
+    if(kind==='manual'){b.cr=num||3;b.manual=1;}
+    else if(kind==='subj'){b.cr=num||3;b.subj=subj;}
+    else if(kind==='one'){b.cr=num||3;b.count=1;b.opts=[opts.flat()];}
+    else if(kind==='count'){b.count=num||1;b.cr=b.count*3;b.opts=opts;}
+    else {b.cr=num||3;b.opts=opts;if(subj.length)b.subj=subj;}
+    if(!b.label) b.label=b.opts&&b.opts[0]?b.opts.map(s=>s.join(' or ')).slice(0,2).join(', '):(b.subj&&b.subj.length?b.subj.map(e=>e.s).join('/')+' electives':'Requirement');
+    return b;});
+}
+
+/* ---------- Events ---------- */
+function addPlanned(raw){
+  const f=codesIn(String(raw).toUpperCase().trim()); const c=f[0]&&f[0].code;
+  if(!c){$('pasteMsg').innerHTML='<span class="err">Type a course code like STAT 340.</span>';return;}
+  if(pool().some(x=>x.c===c)){$('pasteMsg').textContent=`${c} is already on your list.`;return;}
+  S.planned.push(c); $('pasteMsg').textContent=`Added ${c} as a what-if. Click it again to remove, or edit it once you've taken it.`; render();
+}
+document.addEventListener('click',async e=>{
+  const t=e.target.closest('button,[data-sel]'); if(!t) return;
+  const id=t.id, ds=t.dataset;
+  if(id==='read'){const v=$('paste').value; if(!v.trim()){$('pasteMsg').innerHTML='<span class="err">Paste your courses first.</span>';return;}
+    const r=parseCourses(v); if(!r.courses.length){$('pasteMsg').innerHTML='<span class="err">No course codes found. Each course needs a code like MATH 221.</span>';return;}
+    if(S.example){S.courses=[];S.majorMarks={};S.progs=[];S.planned=[];S.manual={};S.example=false;}
+    const have=new Set(S.courses.map(c=>c.c)); let added=0; r.courses.forEach(c=>{if(!have.has(c.c)){S.courses.push(c);added++;}else{const i=S.courses.findIndex(x=>x.c===c.c); if(S.courses[i].s==='ip'&&c.s==='done') S.courses[i]=c;}});
+    Object.keys(r.majorCodes).forEach(c=>S.majorMarks[c]=1);
+    S.progs=S.progs.filter(p=>p.name.trim()||p.subj.trim()); r.majors.forEach(m=>{if(!S.progs.some(p=>p.name.toLowerCase()===m.toLowerCase())) S.progs.push({type:'Major',name:m,subj:''});}); renderProgs();
+    $('paste').value=''; $('pasteMsg').textContent=`Read ${added} new course${added===1?'':'s'}${r.skipped?`, skipped ${r.skipped} with failing or withdrawn grades`:''}. Click any course to fix its status or credits.`; render(); return;}
+  if(id==='clearAll'){S.courses=[];S.planned=[];S.majorMarks={};S.manual={};S.progs=[];S.example=false;S.sel=null;renderProgs();$('pasteMsg').textContent='Cleared. Nothing about your courses is stored now.';render();return;}
+  if(ds.sel){S.sel=S.sel===ds.sel?null:ds.sel;renderCourses();return;}
+  if(id==='edX'){S.sel=null;renderCourses();return;}
+  if(id==='edRm'){S.courses=S.courses.filter(c=>c.c!==S.sel);S.sel=null;render();return;}
+  if(id==='addRow'){S.progs.push({type:'Major',name:'',subj:''});renderProgs();document.querySelector(`[data-pi="${S.progs.length-1}"][data-pk="name"]`).focus();return;}
+  if(ds.rmrow!==undefined){S.progs.splice(+ds.rmrow,1);renderProgs();render();return;}
+  if(ds.rm){S.planned=S.planned.filter(c=>c!==ds.rm);render();return;}
+  if(ds.add){addPlanned(ds.add);return;}
+  if(ds.f){S.filter=ds.f;S.limit=30;renderResults();return;}
+  if(ds.st){S.status=S.status===ds.st?null:ds.st;S.limit=30;renderResults();return;}
+  if(id==='moreBtn'){S.limit+=30;renderResults();return;}
+  if(id==='openBuilder'){S.builder=true;draft=draft||(S.mine[0]?JSON.parse(JSON.stringify(S.mine[0])):blankProg());renderBuilder();$('builder').scrollIntoView({behavior:'smooth'});return;}
+  if(ds.edit){S.builder=true;draft=JSON.parse(JSON.stringify(S.mine.find(p=>p.id===ds.edit)));renderBuilder();$('builder').scrollIntoView({behavior:'smooth'});return;}
+  if(id==='closeBuilder'){S.builder=false;$('builder').hidden=true;window.scrollTo({top:0,behavior:'smooth'});return;}
+  if(id==='newProg'){draft=blankProg();renderBuilder();return;}
+  if(ds.pick){draft=JSON.parse(JSON.stringify(S.mine.find(p=>p.id===ds.pick)));renderBuilder();return;}
+  if(id==='parseReq'){const P=parseReq($('reqText').value); if(!P.blocks.length){$('reqMsg').innerHTML='<span class="err">No course codes or credit rules found in that text.</span>';return;}
+    readForm(); Object.assign(draft,{name:P.name||draft.name,type:P.name?P.type:draft.type,total:P.total,upper:P.upper,blocks:P.blocks}); renderBuilder();
+    $('reqMsg').textContent=`Found ${P.blocks.length} requirement${P.blocks.length>1?'s':''}. Check each one, fix anything that's off, then save.`;return;}
+  if(id==='addBlock'){readForm();draft.blocks.push({label:'',cr:3,count:1,opts:[[]]});renderBuilder();return;}
+  if(ds.delb!==undefined){readForm();draft.blocks.splice(+ds.delb,1);renderBuilder();return;}
+  if(id==='saveProg'){readForm(); if(!draft.name){$('saveMsg').innerHTML='<span class="err">Give the program a name.</span>';return;}
+    if(!draft.blocks.length){$('saveMsg').innerHTML='<span class="err">Add at least one requirement.</span>';return;}
+    if(!draft.total) draft.total=draft.blocks.reduce((s,b)=>s+b.cr,0);
+    const i=S.mine.findIndex(p=>p.id===draft.id); const copy=JSON.parse(JSON.stringify(draft)); if(i>=0) S.mine[i]=copy; else S.mine.push(copy);
+    render(); $('saveMsg').textContent='Saved. It now shows in your results.'; return;}
+  if(id==='delProg'){S.mine=S.mine.filter(p=>p.id!==draft.id);draft=null;render();return;}
+  if(id==='copyJson'){const txt=JSON.stringify({minorFinder:1,programs:S.mine});
+    try{await navigator.clipboard.writeText(txt);$('shareMsg').textContent=`Copied ${S.mine.length} program${S.mine.length===1?'':'s'}. Paste it anywhere to share.`;}
+    catch(err){$('importBox').hidden=false;$('importText').value=txt;$('importText').select();$('shareMsg').textContent='Copying was blocked. The text is selected in the box: copy it from there.';}return;}
+  if(id==='showImport'){$('importBox').hidden=!$('importBox').hidden;$('importText').value='';$('importText').focus();return;}
+  if(id==='doImport'){try{const v=JSON.parse($('importText').value); const list=Array.isArray(v)?v:v.programs; if(!Array.isArray(list)) throw 0;
+      let n=0; list.forEach(p=>{if(!p||!p.name||!Array.isArray(p.blocks)) return; p.mine=1; p.id=p.id&&String(p.id).startsWith('my-')?p.id:'my-'+Math.random().toString(36).slice(2,9); delete p.url;
+        const i=S.mine.findIndex(x=>x.id===p.id); if(i>=0) S.mine[i]=p; else S.mine.push(p); n++;});
+      $('shareMsg').textContent=`Imported ${n} program${n===1?'':'s'}.`; $('importBox').hidden=true; render();}
+    catch(err){$('shareMsg').innerHTML='<span class="err">That text isn\'t a program list copied from Minor Finder.</span>';}return;}
+});
+document.addEventListener('change',e=>{
+  const t=e.target;
+  if(t.id==='rule'){S.rule=t.checked;render();}
+  else if(t.id==='rule2'){S.rule2=t.checked;render();}
+  else if(t.dataset.pk==='type'){S.progs[+t.dataset.pi].type=t.value;renderProgs();render();}
+  else if(t.id==='showAll'){S.showAll=t.checked;S.limit=30;renderResults();}
+  else if(t.id==='cat'){S.cat=t.value;S.limit=30;S.status=null;loadCat();render();}
+  else if(t.dataset.man){S.manual[t.dataset.man]=t.checked;render();}
+  else if(t.id==='edS'){const c=S.courses.find(x=>x.c===S.sel);c.s=t.value;if(c.s==='ip')c.g='';render();}
+  else if(t.id==='edC'){const c=S.courses.find(x=>x.c===S.sel);c.cr=Math.max(0.5,+t.value||3);render();}
+  else if(t.id==='edM'){S.majorMarks[S.sel]=t.checked?1:0;render();}
+  else if(t.dataset.k==='kind'){readForm();renderBuilder();}
+});
+$('progRows').addEventListener('input',e=>{const t=e.target; if(!t.dataset.pk||t.dataset.pk==='type') return; S.progs[+t.dataset.pi][t.dataset.pk]=t.value; renderCourses();renderResults();save();});
+$('q').addEventListener('input',e=>{S.q=e.target.value;S.limit=30;renderResults();});
+$('addForm').addEventListener('submit',e=>{e.preventDefault();addPlanned($('addCode').value);$('addCode').value='';});
+
+function loadCat(){
+  if(S.cat!=='asu'||CATS.asu) return;
+  fetch('asu-2026.json').then(r=>{if(!r.ok) throw 0; return r.json();}).then(d=>{CATS.asu=d;render();})
+    .catch(()=>{$('catNote').textContent='Could not load this catalog. Reload the page to try again.';});
+}
+if(!S.courses.length&&S.example!==false){const r=parseCourses(EXAMPLE_TEXT);S.courses=r.courses;S.progs=[{type:'Major',name:'BA Economics',subj:'ECON'},{type:'Certificate',name:'Data Science',subj:''}];S.example=true;}
+renderProgs(); loadCat(); render();
+}
+</script>
+</body>
+</html>
